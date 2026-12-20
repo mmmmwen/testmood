@@ -1,0 +1,503 @@
+/* ============================================================
+ * 文字心情判断 · 样式表（style.css）
+ * 这里只负责「长什么样」，结构和行为在 index.html 与 script.js 里。
+ * ============================================================ */
+
+:root {
+  --bg: #f4f1ea;
+  --card: #ffffff;
+  --ink: #22303c;
+  --ink-soft: #5b6875;
+  --ink-faint: #8b96a3;
+  --line: #e4e8ee;
+  --brand: #3b6ea8;
+  --brand-dark: #2c5587;
+
+  /* 五种心情各自的主题色，结果卡片、进度条、线索标签共用 */
+  --happy: #b9770e;
+  --sad: #4a6fa5;
+  --angry: #c0392b;
+  --anxious: #6b55a3;
+  --calm: #3f8a75;
+
+  --radius-lg: 22px;
+  --radius-md: 12px;
+  --shadow: 0 18px 50px rgba(34, 48, 60, 0.1);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--ink);
+  line-height: 1.7;
+  background:
+    radial-gradient(900px 480px at 10% -10%, #dfeaf7 0%, rgba(223, 234, 247, 0) 60%),
+    radial-gradient(760px 420px at 100% 0%, #efe4f7 0%, rgba(239, 228, 247, 0) 55%),
+    var(--bg);
+}
+
+.page {
+  width: min(100% - 32px, 760px);
+  margin: 0 auto;
+  padding: 48px 0 56px;
+}
+
+/* ---------- 页头 ---------- */
+
+.hero {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--brand);
+}
+
+.hero h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(30px, 5vw, 42px);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+
+.subtitle {
+  max-width: 520px;
+  margin: 0 auto;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+/* ---------- 主卡片 ---------- */
+
+/* 首屏卡片飞入动画开始前的遮挡，避免“先显示再飞入”的闪动；
+   由 index.html 头部脚本按需加在 <html> 上，CDN 失败或超时会自动移除。 */
+.preload-anim .hero,
+.preload-anim .card {
+  opacity: 0;
+}
+
+.card {
+  padding: clamp(22px, 4vw, 36px);
+  background: var(--card);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+textarea {
+  width: 100%;
+  min-height: 144px;
+  padding: 14px 16px;
+  resize: vertical;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--ink);
+  background: #fbfcfe;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+textarea::placeholder {
+  color: var(--ink-faint);
+}
+
+textarea:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px rgba(59, 110, 168, 0.14);
+}
+
+.field-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+
+.error {
+  color: #c0392b;
+  font-weight: 600;
+}
+
+.count {
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 按钮 ---------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn {
+  padding: 10px 22px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease,
+    color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  color: #ffffff;
+  background: var(--brand);
+  box-shadow: 0 8px 18px rgba(59, 110, 168, 0.28);
+}
+
+.btn-primary:hover {
+  background: var(--brand-dark);
+}
+
+.btn-ghost {
+  color: var(--ink-soft);
+  background: transparent;
+  border-color: var(--line);
+}
+
+.btn-ghost:hover {
+  color: var(--ink);
+  background: #f6f8fa;
+  border-color: #c9d2dc;
+}
+
+.btn:focus-visible,
+.example-btn:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* ---------- 示例句子 ---------- */
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.examples-label {
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
+.example-btn {
+  padding: 5px 13px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-soft);
+  cursor: pointer;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.example-btn:hover {
+  color: var(--brand);
+  background: #f3f7fc;
+  border-color: var(--brand);
+}
+
+/* ---------- 结果区域 ---------- */
+
+/* 每种心情只改两个变量，其他样式自动跟着变 */
+.mood-happy {
+  --mood-color: var(--happy);
+  --bar-color: var(--happy);
+}
+
+.mood-sad {
+  --mood-color: var(--sad);
+  --bar-color: var(--sad);
+}
+
+.mood-angry {
+  --mood-color: var(--angry);
+  --bar-color: var(--angry);
+}
+
+.mood-anxious {
+  --mood-color: var(--anxious);
+  --bar-color: var(--anxious);
+}
+
+.mood-calm {
+  --mood-color: var(--calm);
+  --bar-color: var(--calm);
+}
+
+.result {
+  margin-top: 26px;
+  padding: 22px 22px 18px;
+  background: linear-gradient(180deg, #fbfcfe, #f6f8fb);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--mood-color, var(--calm));
+  border-radius: 18px;
+}
+
+/* 兜底淡入：仅当 anime.js 没能从 CDN 加载（或用户要求减少动态效果）时由 script.js 添加；正常情况下由 anime.js 让结果卡片飞入 */
+.result.is-fresh {
+  animation: rise 0.35s ease both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mood-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mood-emoji {
+  display: grid;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  font-size: 30px;
+  line-height: 1;
+  background: #ffffff;
+  border: 2px solid var(--mood-color, var(--calm));
+  border-radius: 16px;
+  place-items: center;
+}
+
+.result-kicker {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+.mood-title h2 {
+  margin: 2px 0 0;
+  font-size: 26px;
+  line-height: 1.2;
+  color: var(--mood-color, var(--calm));
+}
+
+.strength {
+  text-align: right;
+}
+
+.strength-num {
+  display: block;
+  font-size: 24px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.strength-label {
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.mood-summary {
+  margin: 16px 0 0;
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+.result h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.breakdown,
+.clues {
+  margin-top: 20px;
+}
+
+/* ---------- 情绪占比条 ---------- */
+
+.bars {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 42px;
+  gap: 10px;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.bar-track {
+  height: 10px;
+  overflow: hidden;
+  background: #e9edf2;
+  border-radius: 999px;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--bar-color, var(--calm));
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.bar-value {
+  text-align: right;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 命中线索 ---------- */
+
+.clue-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.clue {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 11px;
+  font-size: 13px;
+  color: var(--ink);
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.clue::before {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  content: "";
+  background: var(--bar-color, var(--calm));
+  border-radius: 50%;
+}
+
+.clue-empty {
+  color: var(--ink-faint);
+}
+
+.clue-empty::before {
+  display: none;
+}
+
+.disclaimer {
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-faint);
+}
+
+/* ---------- 页脚与响应式 ---------- */
+
+.foot {
+  margin-top: 22px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  text-align: center;
+}
+
+.foot p {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .page {
+    padding: 28px 0 40px;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  textarea {
+    min-height: 120px;
+  }
+
+  .result {
+    padding: 18px 16px 14px;
+  }
+
+  .bar-row {
+    grid-template-columns: 40px 1fr 38px;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

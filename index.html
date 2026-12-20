@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="一个只用 HTML、CSS 和 JavaScript 写成的文字心情判断小实验：输入一段文字，看看它透露出的情绪。" />
+  <title>文字心情判断 · 纯前端小实验</title>
+  <script>
+    // 首屏动画准备：先隐藏页头和主卡片，避免“先出现再飞入”的闪动。
+    // 用户要求减少动态效果时不隐藏；另有 4 秒兜底，CDN 加载慢或失败也不会一直空屏。
+    (function () {
+      var root = document.documentElement;
+      var reduceMotion =
+        window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) {
+        return;
+      }
+      root.classList.add('preload-anim');
+      window.setTimeout(function () {
+        root.classList.remove('preload-anim');
+      }, 4000);
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+  <!-- ES 模块入口（type="module" 默认延迟执行）；anime.js 由 js/animations.js 用 import() 从 CDN 加载 -->
+  <!-- 注意：ES 模块需要通过本地服务器访问（npm run dev 或 npm run preview），不能直接双击 file:// 打开 -->
+  <script
+    type="module"
+    src="js/main.js"
+    onerror="document.documentElement.classList.remove('preload-anim')"
+  ></script>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <p class="eyebrow">HTML + CSS + JavaScript · 纯前端小实验</p>
+      <h1>文字心情判断</h1>
+      <p class="subtitle">输入一段文字，看看它透露出的心情。所有分析都在你的浏览器本地完成，不上传任何内容。</p>
+    </header>
+
+    <main class="card" aria-label="文字心情判断">
+      <div class="field">
+        <label for="mood-input">你想分析的文字</label>
+        <textarea
+          id="mood-input"
+          rows="6"
+          maxlength="500"
+          placeholder="写下一段话吧：今天发生了什么、此刻的心情、想吐槽的事……"
+          aria-describedby="mood-count"
+        ></textarea>
+        <div class="field-meta">
+          <span id="mood-error" class="error" role="alert" hidden></span>
+          <span id="mood-count" class="count">0 / 500</span>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="analyze-btn" type="button" class="btn btn-primary">开始判断</button>
+        <button id="clear-btn" type="button" class="btn btn-ghost">清空</button>
+      </div>
+
+      <div class="examples" aria-label="示例文字">
+        <span class="examples-label">不知道写什么？试试：</span>
+        <button class="example-btn" type="button" data-example="happy">开心</button>
+        <button class="example-btn" type="button" data-example="sad">难过</button>
+        <button class="example-btn" type="button" data-example="angry">生气</button>
+        <button class="example-btn" type="button" data-example="anxious">焦虑</button>
+        <button class="example-btn" type="button" data-example="calm">平静</button>
+      </div>
+
+      <section id="result" class="result" aria-live="polite" hidden>
+        <div class="result-head">
+          <div class="mood-title">
+            <span id="mood-emoji" class="mood-emoji" aria-hidden="true">😄</span>
+            <div>
+              <p class="result-kicker">整体心情</p>
+              <h2 id="mood-label">开心</h2>
+            </div>
+          </div>
+          <div class="strength">
+            <span class="strength-num" id="mood-strength">0%</span>
+            <span class="strength-label">情绪强度</span>
+          </div>
+        </div>
+
+        <p id="mood-summary" class="mood-summary"></p>
+
+        <div class="breakdown">
+          <h3>情绪占比</h3>
+          <ul id="mood-bars" class="bars"></ul>
+        </div>
+
+        <div class="clues">
+          <h3>命中的线索</h3>
+          <ul id="mood-clues" class="clue-list"></ul>
+        </div>
+
+        <p class="disclaimer">判断依据是本地词库与简单规则（否定词、程度词、感叹号、表情符号），不是真正理解语义，仅供娱乐与练习。</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>纯 HTML / CSS / JavaScript（ES 模块）+ Vite；卡片飞入动画通过 CDN 引入 anime.js，加载失败时自动退化为无动画，核心判断照常运行。开发运行 npm run dev，构建运行 npm run build。</p>
+    </footer>
+  </div>
+</body>
+</html>

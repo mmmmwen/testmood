@@ -1,3 +1,7 @@
+# 本地部署/环境配置（可能含密码，禁止提交）
+deploy.local.env
+.env.local
+
 node_modules/
 dist/
 .DS_Store

@@ -1,8 +1,8 @@
 // 简单的规则自测：在这个目录下运行 `node test.js`（或 `npm test`）
-// 它直接调用 js/mood.js 里的 analyzeMood，不需要安装任何依赖。
+// 它直接调用 src/mood.js 里的 analyzeMood，不需要安装任何依赖。
 // 因为 package.json 设置了 "type": "module"，Node 会把项目里的 .js 当作 ES 模块。
 
-import { analyzeMood } from './js/mood.js';
+import { analyzeMood } from './src/mood.js';
 
 const cases = [
   { name: '开心示例', text: '今天终于把项目跑起来了，特别开心！感觉一切都很顺利，期待接下来的挑战。', expect: 'happy' },

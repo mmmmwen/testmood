@@ -1,14 +1,12 @@
 /* ============================================================
- * 文字心情判断 · 动画模块（js/animations.js）
- * 通过 ES 模块动态导入 CDN 上的 anime.js v4，负责：
+ * 文字心情判断 · 动画模块（src/animations.js）
+ * 通过 ES 模块动态导入 npm 安装的 anime.js v4，负责：
  * - 首屏：页头淡入 + 主卡片飞入
  * - 结果：结果卡片飞入 + 内部各块依次跟进
  *
  * 与旧版「全局 script 标签」相比，这里用 import() 加载 anime.js：
  * 失败时只让动画降级（跳过动画/退回 CSS 淡入），不会拖垮整个页面。
  * ============================================================ */
-
-const ANIME_CDN = 'https://cdn.jsdelivr.net/npm/animejs@4.1.4/+esm';
 
 let animePromise = null;
 
@@ -20,11 +18,11 @@ function prefersReducedMotion() {
   );
 }
 
-// 只加载一次 anime.js；动态 import() 让 CDN 失败也能被 try/catch 接住
+// 只加载一次 anime.js；动态 import() 让加载失败也能被 try/catch 接住
 function loadAnime() {
   if (!animePromise) {
-    animePromise = import(ANIME_CDN).catch((error) => {
-      console.warn('anime.js 未能从 CDN 加载，卡片动画降级：', error);
+    animePromise = import('animejs').catch((error) => {
+      console.warn('anime.js 未能加载，卡片动画降级：', error);
       return null;
     });
   }
@@ -45,7 +43,7 @@ async function playEntranceAnimation() {
     root.classList.remove('preload-anim');
     return;
   }
-  // 等待 CDN 期间若兜底超时已把首屏显示出来，就不再重播飞入，避免“先显示又消失”
+  // 等待期间若兜底超时已把首屏显示出来，就不再重播飞入，避免“先显示又消失”
   if (!root.classList.contains('preload-anim')) {
     return;
   }

@@ -1,113 +1,132 @@
-# 文字心情判断 · 纯前端版（ES 模块 + Vite）
+# 文字心情判断 · React + Vite 版
 
-- 日期：2026-12-20
-- 阶段：阶段 0（首版原型）
-- 状态：进行中（已完成 ES 模块化改造并接入 Vite；规则自测、Vite 构建、dev/preview 页面均实测通过；待主人运行验收）
+- 日期：2026-12-23（index.html 精简为纯挂载点，元信息与首屏准备移入 React/入口）
+- 状态：进行中（React 化、页面实测与 Vite 构建通过；尚未重新部署到服务器）
 
 ## 目标与需求
 
-- 要解决的问题：输入一段中文文字，在浏览器本地判断它透露出的心情，做一个纯前端小实验；卡片飞入动画通过 CDN 引入 anime.js（ES 模块）实现，核心功能离线也能用。
-- 核心流程：输入文字（或点示例）→ 点「开始判断」→ 本地规则打分 → 结果卡片飞入 → 展示整体心情、情绪强度、情绪占比与命中线索。
-- 不做的范围：本阶段不做后端、数据库、账号、历史记录，也不调用任何云端 API；不做真正的语义理解。
+- 要解决的问题：输入一段中文文字，在浏览器本地判断它透露出的心情；提供首页与「关于我们」页面，并作为 React + Vite 练手项目维护。
+- 核心流程：首页输入文字（或点示例）→ 点「开始判断」→ 本地规则打分 → 结果卡片飞入 → 展示整体心情、情绪强度、情绪占比与命中线索；顶部导航可在「首页」与「关于我们」之间切换。
+- 不做的范围：不做后端、数据库、账号、历史记录，也不调用任何云端 API；不做真正的语义理解。
 - 验收标准：
-  - 通过 Vite 开发/预览服务器访问（开发：`npm run dev`，默认 `http://localhost:5173`；预览：`npm run preview`，默认 `http://localhost:4173`），控制台无报错；ES 模块不能直接双击 `file://` 打开；核心判断不依赖网络，卡片动画通过 CDN 动态 import anime.js ESM（断网/失败时自动退化为无动画或 CSS 淡入，功能照常）；
-  - 5 个示例分别给出对应心情（开心 / 难过 / 生气 / 焦虑 / 平静）；
-  - 空输入有提示；否定词、程度词、感叹号、表情符号按规则参与判断；
-  - 首屏主卡片有飞入动画，每次判断后结果卡片飞入；
+  - `npm run dev` / `npm run build` + `npm run preview` 正常，控制台无报错；ES 模块不能直接双击 `file://` 打开；
+  - 输入时字数计数即时更新（`当前字数 / 500`），清空后归零；
+  - 5 个示例分别给出对应心情，空输入给出提示；
+  - 「关于我们」可通过导航进入，可直达 `#/about` 并刷新，也可返回首页；
+  - 卡片飞入动画保持可用；anime.js 加载失败或 `prefers-reduced-motion` 下自动降级；
   - 页面在手机宽度下也可正常使用。
 
-## 方案与取舍
+## 技术栈与依赖
 
-- 技术选择：HTML、CSS、JavaScript（**ES 模块**）+ **Vite v8.4.4**（仅作开发服务器与构建工具，装在 `devDependencies`）；不使用前端框架或外部字体。卡片飞入动画通过 CDN 的 anime.js v4 ESM 版本（`animejs@4.1.4/+esm`），在 `js/animations.js` 中用动态 `import()` 加载；判断规则全部用原生 JS 实现。`package.json` 由 `npm init` 生成后精简，保留 `name` / `version` / `private` / `type: module` 与 `dev` / `build` / `preview` / `test` 脚本；`package-lock.json` 锁定精确版本（保留），`node_modules/` 与 `dist/` 写入 `.gitignore`。
-- 模块分工（ES 模块化 + Vite）：
-  - `index.html`：页面结构，也是 Vite 的入口；只保留一个入口 `<script type="module" src="js/main.js">`（模块脚本默认延迟执行），不再用全局 `<script>` 引 `script.js` 或 anime.js；`<head>` 内联脚本仍负责首屏 `.preload-anim` 防闪动与 4 秒兜底。
-  - `style.css`：样式（卡片、按钮、结果卡片、情绪占比条、响应式、焦点样式、`preload-anim` 防闪动与 CSS 淡入兜底）。
-  - `js/mood.js`：情绪词库与判断规则（纯逻辑、不碰 DOM），对外 `export { analyzeMood, MOOD_INFO, MOOD_ORDER }`；词库、否定词、程度词等为模块内部私有。
-  - `js/examples.js`：示例句子，`export const EXAMPLES`。
-  - `js/animations.js`：动态 `import(ANIME_CDN)` 加载 anime.js ESM，导出 `playEntranceAnimation`、`playResultAnimation(resultEl)`；负责首屏与结果卡片动画、减少动态效果处理、CDN 失败/异常降级。
-  - `js/main.js`：入口模块；`import` 规则、示例与动画三个模块；负责 DOM 查询、渲染结果、事件绑定，并在浏览器里调用 `initPage()`。
-  - `test.js`：ES 模块自测，`import { analyzeMood } from './js/mood.js'`。
-  - `package.json`：由 `npm init -y` 生成并精简；`scripts` 为 `dev: vite`、`build: vite build`、`preview: vite preview`、`test: node test.js`；`devDependencies` 只有 `vite`（`^8.4.4`），运行时依赖为空（anime.js 仍走 CDN）。
-  - `package-lock.json`：由 `npm install` 生成，锁定 Vite 及间接依赖的精确版本。
-  - `.gitignore`：忽略 `node_modules/`、`dist/`、`.DS_Store`（依赖与构建产物可重建，不进版本库）。
-  - `dist/`：`npm run build` 生成的产物（`index.html` + `assets/index-*.js` + `assets/index-*.css`），可重建，不是源码。
-  - 旧的根目录 `script.js` 已移除（逻辑拆入 `js/` 下四个模块，不再存在重复入口）。
-- Vite 接入要点：
-  - `index.html` 位于项目根目录，Vite 直接把它当入口；`js/main.js` 等相对 import 与 `style.css` 无需改路径即可被 Vite 解析。
-  - `npm run dev`：启动开发服务器（默认 5173，支持热更新），直接按模块源码提供页面。
-  - `npm run build`：Rollup 生产构建，把 4 个 JS 模块合成一个带 hash 的 JS 文件、把 `style.css` 抽成带 hash 的 CSS 文件，写入 `dist/`；`index.html` 中的脚本/样式引用被改写为 `/assets/...`。
-  - `npm run preview`：本地静态服务 `dist/`（默认 4173），用于上线前检查构建产物。
-  - 生产构建后 `js/animations.js` 里的 `import(ANIME_CDN)` 仍保持为运行时动态导入，anime.js 不进入 bundle；离线/失败仍按原降级逻辑处理。
-  - `vite` 放在 `devDependencies`（只是开发/构建时的工具，不会打进网站运行代码）；`node_modules/` 由 `npm install` 生成，可随时重建。
-- 动画与 CDN 方案：
-  - 引用：`https://cdn.jsdelivr.net/npm/animejs@4.1.4/+esm`；在 `js/animations.js` 中用 `await import(ANIME_CDN)` 加载，再取具名导出 `{ animate }`。不再依赖全局 `window.anime`，也不再在 HTML 里放 anime.js 的 `<script>` 标签。`loadAnime()` 会缓存同一个 Promise，只加载一次；动态 import 的失败会被 `catch` 接住，不会让 `main.js` 整张模块图报废。
-  - 首屏：`.hero` 淡入上移 18px；`.card` 主卡片从右侧飞入——`opacity 0→1`、`translateX 110px→0`、`translateY 36px→0`、`rotate 5deg→0`、`scale 0.94→1`，900ms，延迟 120ms，`ease: "outQuart"`。
-  - 结果：每次判断后 `.result` 卡片飞入——`opacity 0→1`、`translateX 80px→0`、`translateY 36px→0`、`rotate 2.5deg→0`、`scale 0.96→1`，750ms，`ease: "outQuart"`；卡片内 5 个块各自再延迟 70ms（从 180ms 起）淡入上移 14px。
-  - 防闪动与降级：`<head>` 内联脚本在允许动效时先给 `<html>` 加 `.preload-anim` 隐藏首屏，4 秒超时兜底；模块脚本加载失败（`onerror`）、anime.js 动态 import 失败（`loadAnime()` 返回 `null`）、动画调用抛错时，都会移除 `.preload-anim` 或退回 CSS 淡入（`.result.is-fresh`），页面始终可用。若等待 CDN 超过 4 秒兜底超时，首屏已显示，则即使 anime.js 随后加载也不再重播首屏飞入，避免“先显示又消失”。
-  - 无障碍：`prefers-reduced-motion: reduce` 时不隐藏、不播放 anime 动画，结果直接用 CSS 淡入兜底（该媒体查询下 CSS 动画也被禁用，立即显示）。
-  - anime.js v4 用法要点：ESM 具名导出 `animate`；动画属性值用 `[起始, 结束]` 数组；缓动名如 `outQuart`、`outCubic`；`playEntranceAnimation` / `playResultAnimation` 因要等待动态 import 而变为 `async`。
-- 判断规则（`js/mood.js` 的 `analyzeMood`）：
-  1. 词库匹配：`LEXICON` 中的情绪词 + `EMOJI_LEXICON` 中的表情符号，按词长从长到短匹配，避免重复计分；
-  2. 否定词：词前 4 个字符内（不跨标点）出现「不、没、没有、不是、不太……」时，情绪转向相反方向并乘 0.8；
-  3. 程度副词：词前出现「很、非常、特别、太……」等时乘 1.3～1.7；出现「有点、稍微、一点……」时乘 0.5～0.6；
-  4. 感叹号：存在情绪线索时，每 1 个感叹号给当前最强情绪加 0.35（最多 3 个）；
-  5. 结果判定：开心 / 难过 / 生气 / 焦虑 的合计分达到 0.6 且最高者不低于「平静」分时，取最高者；否则为「平静」；
-  6. 情绪占比 = 各类得分 ÷ 总分；情绪强度 = `1 - e^(-总分/2)` 换算成 0～100%。
-- 备选方案及未选原因：
-  - 调用大模型/情感分析 API：需要后端和密钥，超出本阶段「纯前端」范围，留到阶段 3；
-  - 其他动画库或用 npm 安装 anime.js：按主人要求用 CDN 引用，省去本地文件；离线时降级为无动画而不是把库放进项目；
-  - 用 CSS `@keyframes` 做飞入：不依赖网络，但缓动、逐块延迟和多目标统一写法不如 anime.js 直观；保留 CSS 淡入兜底；
-  - 静态 `import ... from "https://…/+esm"` 顶层引入 anime.js：写法更短，但 CDN 失败会让整个模块图加载失败、页面失去交互；改用动态 `import()` + `try/catch` 保留降级能力。
-  - 手写并维护自己的静态服务器命令（如 `python -m http.server`）：本次主人要求安装 Vite，改由 `npm run dev` / `npm run preview` 承担开发与预览；Vite 同时提供生产构建、热更新和产物压缩。
+- 运行时：React 19（`react`、`react-dom`），全部界面由 React 组件渲染。
+- 构建/开发：Vite 8.4.4 + `@vitejs/plugin-react` 6.3.1（`devDependencies`）。
+- 模块：ES 模块（`"type": "module"`）；规则自测 `test.js` 用 Node 直接运行，不依赖测试框架。
+- 动画：`src/animations.js` 中通过动态 `import('animejs')` 加载 npm 安装的 anime.js v4（`animejs@4.1.4`，已改为本地依赖，不再走 CDN）。
+- 样式：原生 CSS（`src/style.css`），未引入 UI 库或外部字体。
+- 路由：自写极简 hash 路由（`#/`、`#/about`），未引入 react-router 等路由库。
+- `package.json` 脚本：`dev: vite`、`build: vite build`、`preview: vite preview`、`test: node test.js`。
+
+## 目录结构
+
+```
+index.html              仅挂载点：<div id="root"></div> 与 /src/main.jsx 入口
+vite.config.js          启用 @vitejs/plugin-react
+package.json / package-lock.json
+test.js                 规则自测（import src/mood.js）
+src/
+  main.jsx              总入口：设置 html lang 与首屏 preload、createRoot(...).render(<App />)、引入 style.css
+  App.jsx               文档元信息（title/meta）、hash 路由状态、MoodPage/AboutPage 切换
+  pages/
+    MoodPage.jsx        首页：NavBar + PageHeading + InputCard + ResultCard + Footer
+    AboutPage.jsx       「关于我们」：NavBar + PageHeading + 关于内容卡片 + Footer
+  components/
+    NavBar.jsx          顶部导航（首页 / 关于我们）
+    PageHeading.jsx     页面标题区（eyebrow / h1 / subtitle，可复用）
+    InputCard.jsx       输入卡片：文字输入、计数、校验、按钮、示例、清空
+    ExamplePicker.jsx   示例按钮组（由 InputCard 使用）
+    ResultCard.jsx      结果卡片组件（forwardRef，接收 result）
+    Footer.jsx          页脚
+  mood.js               词库 + analyzeMood 规则，导出 analyzeMood/MOOD_INFO/MOOD_ORDER
+  site.js               站点数据：meta、导航、页脚、页面文案、示例、结果卡片文案
+  animations.js         首屏与结果卡片动画（anime.js 动态导入 + 降级）
+  style.css             全部样式（原样式 + 导航 + 关于我们页面样式）
+```
+
+旧的根目录 `js/`（`main.js` 等）与 `style.css` 已移除，逻辑与样式迁移到 `src/`。
+
+## 相比原纯 JS 版本改了什么
+
+1. **入口与挂载方式**
+   - 原来：`index.html` 直接写完整页面结构与内容，`<script type="module" src="js/main.js">` 手动查找和更新 DOM。
+   - 现在：`index.html` 只保留字符集声明、`<div id="root"></div>` 和 `/src/main.jsx`；`lang`、首屏 preload、`title` 与 `meta` 由入口和 React 组件接管，其余结构写在 JSX 组件里。
+2. **页面交互改为状态驱动**
+   - 原来：`textarea.value` 是隐式数据源，`input` 事件里手动 `updateCount()`、手动 `innerHTML`/`createElement` 重建结果。
+   - 现在：`MoodPage` 用 `useState` 保存 `text`、`error`、`result`；输入框是受控组件（`value={text}` + `onChange`）；计数直接由 `{text.length} / {MAX_LEN}` 派生；结果由 `{result && <ResultCard ... />}` 自动渲染，不再手写 DOM 创建逻辑。
+   - 清空就是 `setText('')`、`setResult(null)`，计数和结果界面自动归零/消失。
+3. **组件拆分**
+   - 原来：一个 `js/main.js` 里集中了 DOM 引用、渲染、事件和规则调用。
+   - 现在：`App`（路由）→ `MoodPage` / `AboutPage`（各自包含 `NavBar`、`PageHeading`、`Footer`）→ `MoodPage` 内含 `InputCard`（再含 `ExamplePicker`）与 `ResultCard`；页面静态数据统一由 `site.js` 提供，规则与动画在 `mood.js`、`animations.js`。
+4. **新增导航与「关于我们」页面**
+   - `App` 监听 `hashchange`：`#/` 为首页，`#/about` 为关于我们；`NavBar` 用 `<a href="#/...">` 切换并高亮当前页。
+   - 「关于我们」介绍项目来源、功能、判断边界、技术栈和源码链接；直达 `#/about` 或刷新都可打开，返回首页不整页刷新（hash 路由不需要服务器重写规则）。
+   - `App` 在路由变化时滚到页面顶部；`AboutPage` 挂载时移除首屏 `preload-anim`，避免被首屏动画的隐藏样式挡住。
+5. **动画仍通过 ref + effect 复用**
+   - 原来：在 `renderResult` 末尾直接调用 `playResultAnimation(resultEl)`；`initPage()` 末尾调用 `playEntranceAnimation()`。
+   - 现在：`MoodPage` 用 `resultRef` 和 `result` 的 `useEffect` 在结果渲染后调用 `playResultAnimation(resultRef.current)`；首次挂载的 `useEffect` 调用 `playEntranceAnimation()`；`ResultCard` 用 `forwardRef` 把 `<section>` 暴露给 `resultRef`。
+   - 动画模块逻辑、动态 `import()` 加载 anime.js、失败/减少动态效果降级保持不变（2026-12-22 已将 anime.js 从 CDN 改为 npm 本地依赖）。
+6. **测试**
+   - `test.js` 只改了导入路径：`./js/mood.js` → `./src/mood.js`；规则逻辑未变，14 个用例仍全部通过。
+7. **依赖与构建产物**
+   - 新增 `react`、`react-dom`（`dependencies`）与 `@vitejs/plugin-react`（`devDependencies`）；`vite.config.js` 启用 React 插件。
+   - 构建后 `dist/` 体积从约 12 kB JS 增至约 235 kB JS（包含 React 运行时），属预期。
+
+## 判断规则（`src/mood.js` 的 `analyzeMood`）
+
+1. 词库匹配：`LEXICON` 中的情绪词 + `EMOJI_LEXICON` 中的表情符号，按词长从长到短匹配，避免重复计分；
+2. 否定词：词前 4 个字符内（不跨标点）出现「不、没、没有、不是、不太……」时，情绪转向相反方向并乘 0.8；
+3. 程度副词：词前出现「很、非常、特别、太……」等时乘 1.3～1.7；出现「有点、稍微、一点……」时乘 0.5～0.6；
+4. 感叹号：存在情绪线索时，每 1 个感叹号给当前最强情绪加 0.35（最多 3 个）；
+5. 结果判定：开心 / 难过 / 生气 / 焦虑 的合计分达到 0.6 且最高者不低于「平静」分时，取最高者；否则为「平静」；
+6. 情绪占比 = 各类得分 ÷ 总分；情绪强度 = `1 - e^(-总分/2)` 换算成 0～100%。
 
 ## 运行与测试
 
-- 安装/启动命令（在项目目录执行）：
-  ```bash
-  npm install        # 首次拿到项目或依赖变更后执行（当前已安装）
-  npm run dev        # 启动 Vite 开发服务器，默认 http://localhost:5173
-  npm run build      # 生产构建，产物输出到 dist/
-  npm run preview    # 本地预览 dist/ 构建产物，默认 http://localhost:4173
-  npm test           # 规则自测（node test.js）
-  ```
-  因为使用 ES 模块，**不能直接双击 `index.html`（file://）打开**；卡片动画需联网从 CDN 加载 anime.js。端口被占用时 Vite 会自动换端口（以终端输出为准），加 `-- --port 5173 --strictPort` 可固定端口。
-- 测试命令与结果：
-  - 规则自测（2026-12-20）：`npm test`（即 `node test.js`）→ `全部 14 个用例通过`（覆盖 5 个示例、否定词、表情符号、只有感叹号、空字符串等）。ES 模块化与 Vite 接入后重跑仍全部通过。
-  - Vite 安装与构建（2026-12-20）：`npm install -D vite` 成功安装 vite v8.4.4（新增 16 个包，审计 0 漏洞）；`npm run build` 通过——`vite v8.4.4`，`8 modules transformed`，输出 `dist/index.html`（约 4.55 kB）、`dist/assets/index-BZiPRygU.css`（约 6.11 kB，gzip 2.08 kB）、`dist/assets/index-BeveSFiq.js`（约 11.94 kB，gzip 5.12 kB）。
-  - Vite dev / preview 浏览器实测（2026-12-20，本机 Chrome 无头模式 + DevTools 协议）：
-    - dev（`127.0.0.1:5199` 临时端口）：`GET /`、`/js/main.js`、`/js/mood.js`、`/js/animations.js`、`/style.css` 均返回 200；打开页面后主卡片可见、控制台/页面错误 0；点击「平静」示例后结果正常显示（标签「平静」），错误 0。
-    - preview（`127.0.0.1:4173` 临时端口，服务 `dist/`）：入口 HTML 引用 `/assets/index-BeveSFiq.js` 与 `/assets/index-BZiPRygU.css`；打开页面后主卡片可见、错误 0；点击「开心」示例后结果显示（标签「开心」、3 条线索），错误 0。
-  - 此前 ES 模块化时的浏览器实测（2026-12-20，静态 HTTP 服务，无 Vite）：
-    - 模块加载：`/js/main.js`、`/js/mood.js`、`/js/examples.js`、`/js/animations.js` 与 `https://cdn.jsdelivr.net/npm/animejs@4.1.4/+esm` 全部加载成功，控制台/页面错误 0。
-    - 首屏：CDN 冷加载约 4.09 秒（超过 4 秒兜底）时，页面先按兜底直接显示（主卡片 `opacity=1`、`preload-anim` 已移除），没有闪动；资源缓存后再次加载，在 0.15 秒观察到飞行中（`opacity≈0.03`、transform 带位移/旋转），1.08 秒后 `opacity=1`、transform 归零、`.hero` 不透明度 1、错误 0。
-    - 结果动画：点击「开心」示例后 0.06 秒观察结果卡片飞行中（`opacity≈0.34`、带位移/旋转）；结束后 `opacity=1`、transform 归零、内部 5 个块不透明度均为 1、开心情绪条满宽 534px 且为主题色、线索 3 条、错误 0。
-    - CDN 失败模拟（阻断 `*cdn.jsdelivr.net*` 并禁用缓存）：加载 1.3 秒后主卡片 `opacity=1`、transform 为 none、`preload-anim` 已移除；点击「生气」示例后结果正常显示（`opacity=1`，class 含 `is-fresh`，情绪条正常），错误 0。
-    - `prefers-reduced-motion: reduce` 模拟：主卡片直接可见（`opacity=1`、transform 为 none），点击后结果立即可见（`opacity=1`，class 含 `is-fresh`），错误 0。
-- 构建命令与结果：`npm run build`（Vite 生产构建）已通过，产物在 `dist/`；`dist/` 与 `node_modules/` 均可重建，已写入 `.gitignore`。
+```bash
+npm install        # 首次或依赖变更后
+npm run dev        # 开发服务器，默认 http://localhost:5173
+npm run build      # 生产构建 → dist/
+npm run preview    # 预览 dist/，默认 http://localhost:4173
+npm test           # 规则自测（node test.js）
+```
+
+ES 模块不能直接双击 `index.html`（file://）打开；卡片动画使用的 anime.js 已通过 npm 本地安装并随构建打包，不再依赖 CDN。
+
+- **规则自测（2026-12-21）**：`npm test` → 全部 14 个用例通过。
+- **Vite 构建（2026-12-21）**：`npm run build` 通过，23 modules transformed，输出：
+  - `dist/index.html` 1.20 kB
+  - `dist/assets/index-*.css` 7.70 kB（gzip 2.37 kB）
+  - `dist/assets/index-*.js` 235.21 kB（gzip 75.13 kB）
+- **浏览器实测（2026-12-21，本机 Chrome 无头 + DevTools 协议）**：
+  - dev 服务器：首页标题「文字心情判断」、计数 `0 / 500`、主卡片可见、控制台错误 0；打开 `#/about` 显示「关于文字心情判断」且导航高亮「关于我们」、错误 0。
+  - preview（服务 `dist/`）：首页初始计数 `0 / 500`、错误 0；在输入框键入「今天很开心」→ 计数变为 `5 / 500`；点「开始判断」→ 结果显示「开心」、1 条线索、opacity 1、错误 0；点「清空」→ 输入框空、计数 `0 / 500`、结果消失；点「开心」示例 → 计数 `35 / 500`、结果「开心」、3 条线索。
+  - 导航：点「关于我们」→ hash 变为 `#/about`、显示关于页面、导航高亮正确，且页面未整页刷新（用标记变量确认保留）；直接打开 `#/about` 也能正常显示；点回首页后输入与计数正常。
+  - 截图临时保存用于核对布局（未存入项目）。
 
 ## 结果与证据
 
-- 已实际验证的流程：
-  - Node 以 ES 模块方式导入 `js/mood.js` 的 `analyzeMood`，跑完 `test.js` 的 14 个用例全部通过；输出示例：开心 → happy（89%）；难过 → sad（81%）；生气 → angry（82%）；焦虑 → anxious（74%）；平静 → calm（0%）。
-  - Vite 生产构建成功生成 `dist/`，dev 与 preview 服务器用无头 Chrome 打开、点击示例均正常，控制台/页面错误 0。
-  - 静态 HTTP + 无头 Chrome 验证过模块加载、首屏/结果飞入动画、CDN 失败降级、`prefers-reduced-motion` 四种情况（临时截图未存入项目）。
-- 截图/演示位置：暂无（项目内不存截图；动态效果启动 `npm run dev` 后在浏览器打开观看）。
-- 未验证或未部署的内容：未做手机真机检查（仅写了响应式样式，并在 1000px 宽无头浏览器窗口下查看）；未做主人手动的视觉验收；未部署到公网；未在 `dist/` 上实际部署到 Nginx/静态托管。
+- 已实际验证：规则测试 14/14；Vite dev 与 preview 两种模式页面渲染、字数统计、判断结果、清空、示例、导航切换、关于我们直达与返回均正常，控制台无错误。
+- 未验证 / 未完成：未做手机真机检查（写了响应式样式并在 1000px 宽无头浏览器查看）；未做主人手动视觉验收；**尚未提交 Git、未推送到 GitHub、未重新部署服务器 8080**。
 
-## 已知问题
+## 已知问题与说明
 
-- 词库与规则是启发式的，不是真正理解语义：反讽、双重否定（如「不是不开心」）、复杂上下文可能判断不准；
-- 每次只分析当前输入，不保存历史记录（计划在阶段 2 加入）；
-- 单次输入上限 500 字符（由输入框 `maxlength` 限制）；
-- 未命中任何情绪词时统一显示「平静」，强度 0%，这只是「没有发现情绪线索」，不代表文本一定平静；
-- ES 模块不能直接双击 `index.html`（file://）打开，需要经本地服务器访问（现用 `npm run dev` / `npm run preview`，或任意静态服务器）；
-- 卡片飞入动画依赖 CDN（`animejs@4.1.4/+esm`）：冷加载实测约 4 秒；断网、被拦截或超过 4 秒兜底时不会播放首屏飞入动画（页面先直接显示），结果卡片退回 CSS 淡入；anime.js 仍留在运行时 CDN 动态 import，没有进入 Vite 打包产物；
-- 生产构建默认把资源路径写成 `/assets/...`（`base: '/'`），以后若要部署到子路径（如 `example.com/sub/`）需要配置 `base`；
-- Vite 8 需要较新的 Node（本机在 Node v24.19.0 下实测通过），旧 Node 环境可能无法启动；
-- 连续快速点击示例/判断按钮时，结果卡片与内部块会重新从头播放动画；上一轮动画可能短暂重叠，但最终状态一致。
+- 规则是启发式的，反讽、双重否定、复杂上下文可能判断不准；仅供娱乐与练习。
+- 无历史记录，每次刷新/切走再回来状态会重置；单次上限 500 字；未命中情绪词时统一显示「平静」、强度 0%。
+- 顶栏「关于我们」使用 hash 路由（`#/about`）；首屏飞入动画只在首次进入首页时播放，从关于页返回首页时不再重播（`preload-anim` 已移除，跳过重播避免闪动）。
+- 结果卡片动画依赖 npm 包 `animejs@4.1.4`（本地安装，已不再请求 CDN）；加载失败时无飞入动画或退回 CSS 淡入，核心功能不受影响；anime.js 仍通过动态 `import('animejs')` 懒加载，由 Vite 打包为独立 chunk。
+- 构建产物默认 `/assets/...` 绝对路径，部署到子路径需配置 `base`；React 打包体积大于原纯 JS 版本。
 
 ## 复盘
 
-- 做得好的：按职责拆成 `js/mood.js`（纯规则）、`js/examples.js`（数据）、`js/animations.js`（动画）、`js/main.js`（页面与入口），依赖关系都写成 `import`/`export`；规则模块脱离 DOM，可在 Node 中直接 import 自测；`index.html` 只留一个模块入口，`.preload-anim` 与 CSS 淡入兜底继续生效；接入 Vite 时入口就在项目根目录，无需改动模块代码与路径即可直接构建。
-- 卡住与解决：ES 模块必须经 HTTP(S) 加载，`file://` 双击会被浏览器的跨源规则拦住；Node 直接运行含 `export` 的 `.js` 需要 `package.json` 的 `"type": "module"`；动态 import 的 CDN 资源在慢网络下可能晚于首屏 4 秒兜底，因此增加“兜底已显示就不重播首屏动画”的判断，避免先显示又消失；把旧根目录 `script.js` 删除，避免与模块入口重复执行；`npm init -y` 自动生成的 `description` / `main` / `type: commonjs` 等字段已清理并改回 `"type": "module"`。
-- 下次改进（建议）：已完成 npm 初始化与 Vite 接入，下一步可以由主人运行 `npm run dev` 验收；之后可继续按课程 4.2 把 anime.js 也改为 npm 依赖（去掉 CDN 慢加载），或按 4.4/4.6 配置部署与 `base`，再决定是否加历史记录、边界用例或后端接口。
+- 做得好：React 改造后，计数从「手动 `updateCount()` 同步」变成 `{text.length} / {MAX_LEN}` 的派生展示；结果渲染由 `result` 状态自动驱动；规则与动画模块原样复用，只调整调用位置；hash 路由不新增依赖且静态托管无需重写配置。
+- 注意点：`ResultCard` 通过 `forwardRef` 暴露 DOM 给动画模块；`AboutPage` 需要主动移除 `.preload-anim`；动画播放安排在 `useEffect` 里，确保结果和 DOM 已渲染；`test.js` 导入路径和样式路径随目录迁移同步更新。
+- 下一步建议：确认效果后提交并推送 Git；再在服务器 `git pull && npm ci && npm run build` 更新 8080；后续可按需引入正式路由库或历史记录功能。
